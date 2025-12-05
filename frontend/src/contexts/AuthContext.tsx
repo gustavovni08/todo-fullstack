@@ -1,9 +1,11 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { login as loginAPI, getProfile } from "@/api/auth"; // seu serviço atualizado
+import { showError } from "@/utils/toast";
 
 interface User {
   id: string;
-  name: string;
   email: string;
+  name?: string;
   photo?: string;
 }
 
@@ -26,9 +28,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth deve ser usado dentro de um AuthProvider');
-  }
+  if (!context) throw new Error("useAuth deve ser usado dentro de um AuthProvider");
   return context;
 };
 
@@ -37,121 +37,70 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  // TEMPORÁRIO: Mockar dados para teste
-  const [user, setUser] = useState<User | null>({
-    id: '1',
-    name: 'João Silva',
-    email: 'joao.silva@exemplo.com',
-    photo: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face'
-  });
-  const [tokens, setTokens] = useState<AuthTokens | null>({
-    accessToken: 'mock-access-token',
-    refreshToken: 'mock-refresh-token'
-  });
-  const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [tokens, setTokens] = useState<AuthTokens | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const isAuthenticated = !!user && !!tokens;
 
-  // Carregar dados do localStorage na inicialização
+  // Carregar dados do localStorage
   useEffect(() => {
-    const loadAuthData = async () => {
-      try {
-        const storedTokens = localStorage.getItem('authTokens');
-        const storedUser = localStorage.getItem('user');
+    const storedTokens = localStorage.getItem("authTokens");
+    const storedUser = localStorage.getItem("user");
 
-        if (storedTokens && storedUser) {
-          const parsedTokens = JSON.parse(storedTokens);
-          const parsedUser = JSON.parse(storedUser);
-          
-          setTokens(parsedTokens);
-          setUser(parsedUser);
-        }
-      } catch (error) {
-        console.error('Erro ao carregar dados de autenticação:', error);
-        localStorage.removeItem('authTokens');
-        localStorage.removeItem('user');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadAuthData();
+    if (storedTokens && storedUser) {
+      setTokens(JSON.parse(storedTokens));
+      setUser(JSON.parse(storedUser));
+    }
+    setLoading(false);
   }, []);
 
+  // Login
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
-      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
-      const response = await fetch(`${API_BASE_URL}/signin`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email, password }),
-      });
+      const data = await loginAPI(email, password);
+      if (!data) return false;
 
-      if (response.ok) {
-        const data = await response.json();
-        const { accessToken, refreshToken } = data;
-        
-        setTokens({ accessToken, refreshToken });
-        localStorage.setItem('authTokens', JSON.stringify({ accessToken, refreshToken }));
-        
-        // Buscar dados do usuário
-        const userResponse = await fetch(`${API_BASE_URL}/profile`, {
-          headers: {
-            'Authorization': `Bearer ${accessToken}`,
-          },
-        });
+      const { accessToken, refreshToken } = data;
+      setTokens({ accessToken, refreshToken });
+      localStorage.setItem("authTokens", JSON.stringify({ accessToken, refreshToken }));
 
-        if (userResponse.ok) {
-          const userData = await userResponse.json();
-          setUser(userData);
-          localStorage.setItem('user', JSON.stringify(userData));
-        } else {
-          // Se não conseguir buscar o perfil, criar um usuário básico
-          const basicUser = {
-            id: '1',
-            name: email.split('@')[0],
-            email: email,
-            photo: ''
-          };
-          setUser(basicUser);
-          localStorage.setItem('user', JSON.stringify(basicUser));
-        }
-
-        return true;
+      // Buscar perfil do usuário
+      const profile = await getProfile(accessToken);
+      if (profile) {
+        setUser(profile);
+        localStorage.setItem("user", JSON.stringify(profile));
       }
-      return false;
-    } catch (error) {
-      console.error('Erro no login:', error);
+
+      return true;
+    } catch (err) {
+      console.error(err);
+      showError("Falha ao fazer login");
       return false;
     }
   };
 
+  // Logout
   const logout = () => {
     setUser(null);
     setTokens(null);
-    localStorage.removeItem('authTokens');
-    localStorage.removeItem('user');
+    localStorage.removeItem("authTokens");
+    localStorage.removeItem("user");
   };
 
+  // Atualizar dados do usuário
   const updateUser = (userData: Partial<User>) => {
-    if (user) {
-      const updatedUser = { ...user, ...userData };
-      setUser(updatedUser);
-      localStorage.setItem('user', JSON.stringify(updatedUser));
-    }
+    if (!user) return;
+    const updated = { ...user, ...userData };
+    setUser(updated);
+    localStorage.setItem("user", JSON.stringify(updated));
   };
 
-  const value: AuthContextType = {
-    user,
-    tokens,
-    isAuthenticated,
-    login,
-    logout,
-    updateUser,
-    loading,
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider
+      value={{ user, tokens, isAuthenticated, login, logout, updateUser, loading }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 };
