@@ -8,8 +8,8 @@ export interface LoginRequest {
 }
 
 export interface LoginResponse {
-  accessToken: string;
-  refreshToken: string;
+  token: string;
+  user: User
 }
 
 export interface User {
@@ -105,7 +105,7 @@ export const logout = async (accessToken: string) => {
 // ------------------- GET PROFILE -------------------
 export const getProfile = async (accessToken: string): Promise<User | null> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/profile`, {
+    const response = await fetch(`${API_BASE_URL}/auth/profile`, {
       method: "GET",
       headers: {
         "Authorization": `Bearer ${accessToken}`,
@@ -127,7 +127,7 @@ export const updateProfile = async (
 ): Promise<User | null> => {
   const loadingToastId = showLoading("Atualizando perfil...");
   try {
-    const response = await fetch(`${API_BASE_URL}/profile`, {
+    const response = await fetch(`${API_BASE_URL}/auth/profile`, {
       method: "PUT",
       headers: {
         "Authorization": `Bearer ${accessToken}`,

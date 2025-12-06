@@ -14,47 +14,49 @@ const TodoList: React.FC = () => {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const { tokens } = useAuth();
+const { tokens, loading } = useAuth();
 
   const loadTasks = useCallback(async () => {
-    if (!tokens?.accessToken) return;
+    // if (!tokens?.token) return;
     
     setIsLoading(true);
-    const fetchedTasks = await fetchTasks(tokens.accessToken);
-    setTasks(fetchedTasks);
+    const data = await fetchTasks(localStorage.getItem("token"));
+    // setTasks(data);
+    console.log(data, tokens.token)
     setIsLoading(false);
-  }, [tokens?.accessToken]);
+
+  }, [tokens?.token]);
 
   useEffect(() => {
-    loadTasks();
-  }, [loadTasks]);
+     loadTasks();
+  }, [loading, loadTasks]);
 
   const handleAddTask = async (description: string) => {
-    if (!tokens?.accessToken) return;
+    if (!tokens?.token) return;
     
-    const newTask = await createTask(description, tokens.accessToken);
+    const newTask = await createTask(description, tokens.token);
     if (newTask) {
       setTasks((prevTasks) => [...prevTasks, newTask]);
     }
   };
 
   const handleDeleteTask = async (id: string) => {
-    if (!tokens?.accessToken) return;
+    if (!tokens?.token) return;
     
-    const success = await deleteTask(id, tokens.accessToken);
+    const success = await deleteTask(id, tokens.token);
     if (success) {
       setTasks((prevTasks) => prevTasks.filter((task) => task.id !== id));
     }
   };
 
   const handleToggleComplete = async (id: string) => {
-    if (!tokens?.accessToken) return;
+    if (!tokens?.token) return;
     
     const taskToUpdate = tasks.find((task) => task.id === id);
     if (taskToUpdate) {
       const updatedTask = await updateTask(id, {
         completed: !taskToUpdate.completed,
-      }, tokens.accessToken);
+      }, tokens.token);
       if (updatedTask) {
         setTasks((prevTasks) =>
           prevTasks.map((task) => (task.id === id ? updatedTask : task))
@@ -69,9 +71,9 @@ const TodoList: React.FC = () => {
   };
 
   const handleSaveEditedTask = async (id: string, newDescription: string) => {
-    if (!tokens?.accessToken) return;
+    if (!tokens?.token) return;
     
-    const updatedTask = await updateTask(id, { description: newDescription }, tokens.accessToken);
+    const updatedTask = await updateTask(id, { description: newDescription }, tokens.token);
     if (updatedTask) {
       setTasks((prevTasks) =>
         prevTasks.map((task) => (task.id === id ? updatedTask : task))

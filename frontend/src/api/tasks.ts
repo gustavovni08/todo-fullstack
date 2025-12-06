@@ -10,18 +10,23 @@ export interface Task {
   completed: boolean;
 }
 
+
 export const fetchTasks = async (accessToken: string): Promise<Task[]> => {
   const loadingToastId = showLoading("Carregando tarefas...");
   try {
-    const response = await fetch(`${API_BASE_URL}/tasks`, {
+    console.log(accessToken)
+    const response : any  = await fetch(`${API_BASE_URL}/tasks`, {
       headers: {
         "Authorization": `Bearer ${accessToken}`,
       },
     });
+    console.log(response)
     if (!response.ok) {
       throw new Error("Falha ao buscar tarefas.");
     }
-    const data: Task[] = await response.json();
+    
+    const data: Task[] = await response.data;
+
     dismissToast(loadingToastId);
     return data;
   } catch (error) {

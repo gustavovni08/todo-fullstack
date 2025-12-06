@@ -10,8 +10,7 @@ interface User {
 }
 
 interface AuthTokens {
-  accessToken: string;
-  refreshToken: string;
+  token: string
 }
 
 interface AuthContextType {
@@ -45,11 +44,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // Carregar dados do localStorage
   useEffect(() => {
-    const storedTokens = localStorage.getItem("authTokens");
+    const storedTokens = localStorage.getItem("token");
     const storedUser = localStorage.getItem("user");
 
     if (storedTokens && storedUser) {
-      setTokens(JSON.parse(storedTokens));
+      setTokens({token: JSON.parse(storedTokens)});
       setUser(JSON.parse(storedUser));
     }
     setLoading(false);
@@ -61,17 +60,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const data = await loginAPI(email, password);
       if (!data) return false;
 
-      const { accessToken, refreshToken } = data;
-      setTokens({ accessToken, refreshToken });
-      localStorage.setItem("authTokens", JSON.stringify({ accessToken, refreshToken }));
-
-      // Buscar perfil do usuário
-      const profile = await getProfile(accessToken);
-      if (profile) {
-        setUser(profile);
-        localStorage.setItem("user", JSON.stringify(profile));
-      }
-
+      const { token, user } = data;
+      setTokens({ token: token });
+      localStorage.setItem("token", token);
+      setUser(user)
+      localStorage.setItem("User", JSON.stringify(user))
+      
       return true;
     } catch (err) {
       console.error(err);
@@ -84,7 +78,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const logout = () => {
     setUser(null);
     setTokens(null);
-    localStorage.removeItem("authTokens");
+    localStorage.removeItem("token");
     localStorage.removeItem("user");
   };
 

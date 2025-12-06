@@ -93,6 +93,16 @@ app.use(
   })
 );
 
+app.use(
+  "/profile",
+  userController({
+    authMiddleware,
+    getCache,
+    setCache,
+    delCache,
+  })
+);
+
 // ----------------------- TASK ROUTES IMPORTADAS -----------------------
 app.use(
   "/tasks",
